@@ -1,0 +1,9 @@
+{
+	"license": "LGPL",
+	"name": "@liferay/liferay-sample-etc-workflow-function-host",
+	"scripts": {
+		"start": "node server.js"
+	},
+	"type": "module",
+	"version": "0.0.0"
+}

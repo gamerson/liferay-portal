@@ -1,0 +1,18 @@
+assemble:
+    -   include:
+            -   "app.js"
+            -   "config.js"
+            -   "util/*.js"
+            -   package.json
+liferay-sample-etc-workflow-function:
+    name: Liferay Sample Etc Workflow Function
+    oAuth2ApplicationExternalReferenceCode: liferay-sample-etc-workflow-function-oaua
+    resourcePath: /workflow/function
+    type: workflowAction
+liferay-sample-etc-workflow-function-oaua:
+    .serviceAddress: localhost:3002
+    .serviceScheme: http
+    name: Liferay Sample Etc Workflow Function OAuth Application User Agent
+    scopes:
+        -   Liferay.Headless.Admin.Workflow.everything
+    type: oAuthApplicationUserAgent
