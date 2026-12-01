@@ -26,6 +26,7 @@ import com.liferay.portal.workflow.kaleo.model.KaleoTaskInstanceToken;
 import com.liferay.portal.workflow.kaleo.runtime.ExecutionContext;
 import com.liferay.portal.workflow.kaleo.runtime.internal.configuration.FunctionActionExecutorImplConfiguration;
 import com.liferay.portal.workflow.kaleo.runtime.util.ScriptingContextBuilder;
+import com.liferay.portal.workflow.kaleo.service.KaleoDefinitionLocalService;
 
 import java.util.Collections;
 
@@ -57,6 +58,9 @@ public class FunctionActionExecutorImplTest {
 
 		ReflectionTestUtil.setFieldValue(
 			functionActionExecutorImpl, "_jsonFactory", _mockJSONFactory());
+		ReflectionTestUtil.setFieldValue(
+			functionActionExecutorImpl, "_kaleoDefinitionLocalService",
+			Mockito.mock(KaleoDefinitionLocalService.class));
 
 		ExecutionContext executionContext = _mockExecutionContext(0);
 

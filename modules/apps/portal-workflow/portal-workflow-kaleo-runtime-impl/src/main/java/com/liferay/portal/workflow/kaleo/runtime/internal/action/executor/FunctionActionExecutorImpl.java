@@ -5,6 +5,8 @@
 
 package com.liferay.portal.workflow.kaleo.runtime.internal.action.executor;
 
+import com.liferay.account.model.AccountEntry;
+import com.liferay.account.service.AccountEntryLocalService;
 import com.liferay.asset.kernel.model.AssetRenderer;
 import com.liferay.object.model.ObjectEntry;
 import com.liferay.object.scope.CompanyScoped;
@@ -13,8 +15,10 @@ import com.liferay.portal.catapult.PortalCatapult;
 import com.liferay.portal.configuration.metatype.bnd.util.ConfigurableUtil;
 import com.liferay.portal.kernel.json.JSONFactory;
 import com.liferay.portal.kernel.json.JSONObject;
+import com.liferay.portal.kernel.model.Group;
 import com.liferay.portal.kernel.model.User;
 import com.liferay.portal.kernel.service.CompanyLocalService;
+import com.liferay.portal.kernel.service.GroupLocalService;
 import com.liferay.portal.kernel.service.ServiceContext;
 import com.liferay.portal.kernel.service.UserLocalService;
 import com.liferay.portal.kernel.util.GetterUtil;
@@ -30,12 +34,14 @@ import com.liferay.portal.vulcan.dto.converter.DTOConverterContext;
 import com.liferay.portal.vulcan.dto.converter.DTOConverterRegistry;
 import com.liferay.portal.vulcan.dto.converter.DefaultDTOConverterContext;
 import com.liferay.portal.workflow.kaleo.model.KaleoAction;
+import com.liferay.portal.workflow.kaleo.model.KaleoDefinition;
 import com.liferay.portal.workflow.kaleo.model.KaleoTaskInstanceToken;
 import com.liferay.portal.workflow.kaleo.runtime.ExecutionContext;
 import com.liferay.portal.workflow.kaleo.runtime.action.executor.ActionExecutor;
 import com.liferay.portal.workflow.kaleo.runtime.action.executor.ActionExecutorException;
 import com.liferay.portal.workflow.kaleo.runtime.internal.configuration.FunctionActionExecutorImplConfiguration;
 import com.liferay.portal.workflow.kaleo.runtime.util.ScriptingContextBuilder;
+import com.liferay.portal.workflow.kaleo.service.KaleoDefinitionLocalService;
 
 import java.io.Serializable;
 
@@ -174,7 +180,21 @@ public class FunctionActionExecutorImpl
 					WorkflowConstants.CONTEXT_ENTRY_CLASS_NAME),
 				GetterUtil.getLong(
 					inputObjects.get(WorkflowConstants.CONTEXT_ENTRY_CLASS_PK)),
-				executionContext));
+				executionContext)
+		).put(
+			"functionReference", kaleoAction.getScript()
+		);
+
+		AccountEntry accountEntry = _fetchAccountEntry(kaleoAction);
+
+		if (accountEntry != null) {
+			payloadJSONObject.put(
+				"accountEntryId", accountEntry.getAccountEntryId()
+			).put(
+				"accountExternalReferenceCode",
+				accountEntry.getExternalReferenceCode()
+			);
+		}
 
 		launch(payloadJSONObject, workflowTaskAssignees);
 	}
@@ -205,6 +225,28 @@ public class FunctionActionExecutorImpl
 				oAuth2ApplicationExternalReferenceCode(),
 			payloadJSONObject,
 			_functionActionExecutorImplConfiguration.resourcePath(), userId);
+	}
+
+	private AccountEntry _fetchAccountEntry(KaleoAction kaleoAction) {
+		KaleoDefinition kaleoDefinition =
+			_kaleoDefinitionLocalService.fetchKaleoDefinition(
+				kaleoAction.getKaleoDefinitionId());
+
+		if (kaleoDefinition == null) {
+			return null;
+		}
+
+		Group group = _groupLocalService.fetchGroup(
+			kaleoDefinition.getGroupId());
+
+		if ((group == null) ||
+			!Objects.equals(
+				group.getClassName(), AccountEntry.class.getName())) {
+
+			return null;
+		}
+
+		return _accountEntryLocalService.fetchAccountEntry(group.getClassPK());
 	}
 
 	private JSONObject _getEntryDTOJSONObject(
@@ -283,6 +325,9 @@ public class FunctionActionExecutorImpl
 		return entryDTOJSONObject;
 	}
 
+	@Reference
+	private AccountEntryLocalService _accountEntryLocalService;
+
 	private String _actionExecutorKey;
 	private long _companyId;
 
@@ -296,7 +341,13 @@ public class FunctionActionExecutorImpl
 		_functionActionExecutorImplConfiguration;
 
 	@Reference
+	private GroupLocalService _groupLocalService;
+
+	@Reference
 	private JSONFactory _jsonFactory;
+
+	@Reference
+	private KaleoDefinitionLocalService _kaleoDefinitionLocalService;
 
 	@Reference
 	private PortalCatapult _portalCatapult;
