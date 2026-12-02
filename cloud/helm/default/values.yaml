@@ -329,6 +329,7 @@ customInitContainers:
                 {{- end }}
 customLabels:
     origin: liferay-cloud
+customObjects: {}
 customPorts: {}
 customPullSecrets: {}
 customServicePorts: {}
